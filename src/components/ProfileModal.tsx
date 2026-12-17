@@ -5,6 +5,25 @@ import { memberIds, members } from '../data/members';
 import { useIsMobile } from '../hooks/useViewport';
 import { useSwipe } from '../hooks/useSwipe';
 
+// 閉じるとき・＜＞で切り替えるときは、カード → 立ち絵 → 円（→ ぼかし）の順に、出るときより速く消す
+const EXIT = {
+  card: { duration: 0.25, ease: 'easeIn' },
+  tatie: { duration: 0.3, delay: 0.05, ease: 'easeIn' },
+  circle: { duration: 0.35, delay: 0.1, ease: 'easeIn' },
+  backdrop: { duration: 0.3, delay: 0.15 },
+  nav: { duration: 0.2 },
+} as const;
+
+// 立ち絵とカードの動き。dir は進む向き（次へ = 1、前へ = -1）で、
+// 新しい方は進む向きの先から入り、古い方は反対側へ抜ける
+const slide = (distance: number, exitTransition: object) => ({
+  enter: (dir: number) => ({ opacity: 0, x: distance * dir }),
+  center: { opacity: 1, x: 0 },
+  exit: (dir: number) => ({ opacity: 0, x: -distance * dir, transition: exitTransition }),
+});
+const TATIE_SLIDE = slide(150, EXIT.tatie);
+const CARD_SLIDE = slide(100, EXIT.card);
+
 interface ProfileModalProps {
   member: Member | null;
   onClose: () => void;
@@ -12,14 +31,18 @@ interface ProfileModalProps {
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({ member, onClose }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [dir, setDir] = useState(1);
   const isMobile = useIsMobile();
 
-  useEffect(() => {
+  // 開いたメンバーを、描く前に反映する（effect だと一瞬だけ前のメンバーが描かれて、すぐ消える動きが出てしまう）
+  const [openedMember, setOpenedMember] = useState(member);
+  if (member !== openedMember) {
+    setOpenedMember(member);
     if (member) {
-      const index = memberIds.indexOf(member.id);
-      setCurrentIndex(index);
+      setCurrentIndex(memberIds.indexOf(member.id));
+      setDir(1);
     }
-  }, [member]);
+  }
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -45,6 +68,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ member, onClose }) =
     } else {
       newIndex = currentIndex === memberIds.length - 1 ? 0 : currentIndex + 1;
     }
+    setDir(direction === 'next' ? 1 : -1);
     setCurrentIndex(newIndex);
   };
 
@@ -54,9 +78,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ member, onClose }) =
     onRight: () => navigateMember('prev'),
   });
 
-  const currentMember = member ? members[memberIds[currentIndex]] : null;
-
-  if (!currentMember) return null;
+  // 閉じた後も、消えるアニメーションの間は最後に見ていたメンバーを描き続ける
+  const currentMember = members[memberIds[currentIndex]];
 
   const solidColor = currentMember.color.startsWith('linear-gradient') 
     ? currentMember.color2 || '#000' 
@@ -71,7 +94,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ member, onClose }) =
             className="fixed inset-0 backdrop-blur-md z-40"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, transition: EXIT.backdrop }}
             onClick={onClose}
           />
 
@@ -84,17 +107,21 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ member, onClose }) =
             >
               {/* 背景の円：中心はステージの (中央 - 200px, 300px) */}
               <div className="absolute left-[calc(50%-200px)] top-[300px]">
+                <AnimatePresence propagate>
                 <motion.div
+                  key={`circle-${currentMember.id}`}
                   className="absolute rounded-full"
                   style={{ background: currentMember.color, x: '-50%', y: '-50%' }}
                   initial={{ width: 0, height: 0 }}
                   animate={{ width: 500, height: 500 }}
-                  exit={{ width: 0, height: 0 }}
+                  exit={{ width: 0, height: 0, transition: EXIT.circle }}
                   transition={{ duration: 0.5 }}
                 />
+                </AnimatePresence>
               </div>
 
               {/* 立ち絵：幅850px、ステージ左上から (-150px, -200px)。スマホは左へ寄せる */}
+              <AnimatePresence propagate custom={dir}>
               <motion.img
                 key={`tatie-${currentMember.id}`}
                 src={`/img/member/${currentMember.id}.png`}
@@ -104,20 +131,26 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ member, onClose }) =
                   left: (isMobile ? -300 : -150) + (currentMember.id === 'takei' ? (isMobile ? 30 : 100) : 0),
                   filter: `drop-shadow(15px 10px 0 ${solidColor})`
                 }}
-                initial={{ opacity: 0, x: 150 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0 }}
+                custom={dir}
+                variants={TATIE_SLIDE}
+                initial="enter"
+                animate="center"
+                exit="exit"
                 transition={{ delay: 0.2, duration: 0.5 }}
               />
+              </AnimatePresence>
 
               {/* プロフィール情報（スマホは絵の下に 1.2 倍で置く） */}
+              <AnimatePresence propagate custom={dir}>
               <motion.div
                 key={`desc-${currentMember.id}`}
                 className="absolute w-[440px] h-[310px] px-[30px] py-[20px] bg-black/70 text-white pointer-events-auto rounded-tl-[40px] rounded-br-[40px] rounded-tr-[10px] rounded-bl-[10px]"
                 style={isMobile ? { top: 350, left: 15, scale: 1.2 } : { top: 20, left: 530 }}
-                initial={{ opacity: 0, x: 100 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0 }}
+                custom={dir}
+                variants={CARD_SLIDE}
+                initial="enter"
+                animate="center"
+                exit="exit"
                 transition={{ delay: 0.3, duration: 0.5 }}
               >
                 {currentMember.twitter && (
@@ -158,21 +191,28 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ member, onClose }) =
                   ))}
                 </div>
               </motion.div>
+              </AnimatePresence>
             </div>
 
             {/* ナビゲーションボタン */}
-            <button
+            <motion.button
               className="absolute top-[70%] max-[780px]:top-[86%] left-[100px] hover:left-[90px] w-14 h-14 text-[40px] font-bold [text-shadow:0_0_10px_white] transition-[left] duration-500 pointer-events-auto cursor-pointer"
               onClick={() => navigateMember('prev')}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0, transition: EXIT.nav }}
             >
               ＜
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               className="absolute top-[70%] max-[780px]:top-[86%] right-[100px] hover:right-[90px] w-14 h-14 text-[40px] font-bold [text-shadow:0_0_10px_white] transition-[right] duration-500 pointer-events-auto cursor-pointer"
               onClick={() => navigateMember('next')}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0, transition: EXIT.nav }}
             >
               ＞
-            </button>
+            </motion.button>
           </div>
         </div>
       )}
