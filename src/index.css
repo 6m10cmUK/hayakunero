@@ -32,11 +32,18 @@
   }
 }
 
+/* 1 画面で完結するサイトなので、ページ自体はスクロールさせない。
+   スマホの 100vh はアドレスバーを除いた見えている高さより大きく、スクロールできてしまうため使わない */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 body {
   margin: 0;
   min-width: 320px;
-  min-height: 100vh;
-  overflow-x: hidden;
 }
 
 #root {
