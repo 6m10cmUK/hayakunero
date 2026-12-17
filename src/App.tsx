@@ -7,7 +7,8 @@ import { ProfileModal } from './components/ProfileModal';
 import { GlitchOpening as Opening } from './components/GlitchOpening';
 import { MobileMemberMenu } from './components/MobileMemberMenu';
 import { Credits, Version } from './components/Credits';
-import { useIsMobile, useStageScale } from './hooks/useViewport';
+import { STAGE_SIZE, useIsMobile, useStageScale } from './hooks/useViewport';
+import { useMemberHitTest } from './hooks/useMemberHitTest';
 import { useSwipe } from './hooks/useSwipe';
 
 function App() {
@@ -25,6 +26,15 @@ function App() {
   const [selectedMember, setSelectedMember] = useState<string | null>(null);
   const [showOverlay, setShowOverlay] = useState(false);
   const prevMemberRef = useRef<string | null>(null);
+  const hitTest = useMemberHitTest();
+  // カーソル位置を、縮小前の 800x800 の座標に直してから判定する
+  const memberAt = (e: React.MouseEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    return hitTest(
+      ((e.clientX - rect.left) / rect.width) * STAGE_SIZE,
+      ((e.clientY - rect.top) / rect.height) * STAGE_SIZE,
+    );
+  };
 
   useEffect(() => {
     if (hoveredMember !== prevMemberRef.current) {
@@ -53,7 +63,17 @@ function App() {
       {/* メインコンテンツ */}
       <div className="w-full h-full flex items-center justify-center">
         {/* 800x800 のまま、メンバー画像ごと同じ倍率で縮める（位置ずれ防止） */}
-        <div className="relative w-[800px] h-[800px] shrink-0" style={{ scale: stageScale }}>
+        {/* 絵の上のキャラにカーソルを合わせても、名前に合わせたときと同じくハイライトする。クリック（タップ）でプロフィール */}
+        <div
+          className={`relative w-[800px] h-[800px] shrink-0 ${hoveredMember ? 'cursor-pointer' : ''}`}
+          style={{ scale: stageScale }}
+          onMouseMove={(e) => !isMobile && setHoveredMember(memberAt(e))}
+          onMouseLeave={() => setHoveredMember(null)}
+          onClick={(e) => {
+            const id = memberAt(e);
+            if (id) setSelectedMember(id);
+          }}
+        >
           <img
             src="/img/ALL.jpeg"
             alt="Group photo"
@@ -109,6 +129,7 @@ function App() {
             />
           ) : (
             <MemberMenu
+              hoveredMember={hoveredMember}
               onMemberHover={setHoveredMember}
               onMemberClick={setSelectedMember}
             />

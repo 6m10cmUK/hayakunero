@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useStageScale } from '../hooks/useViewport';
-import { memberImagePositions } from '../data/memberPositions';
+import { MEMBER_LAYER_ORDER, memberImagePositions } from '../data/memberPositions';
 
 // オープニング（試作）：「はやく寝ろ」がタイピング風に出たあと、色収差とブロックノイズで、キャラが数フレームずつずれて次々に登場し、
 // 最後に背景の文字だけがノイズで入って終わる。
@@ -20,11 +20,8 @@ const TYPE_HOLD = 450;
 const TYPE_OUT = 350; // 打ち終わった文字がグリッチで消えるまで
 const INTRO = TYPE_START + TYPING_TEXT.length * TYPE_INTERVAL + TYPE_HOLD + TYPE_OUT; // ここからキャラが出始める
 
-// ALL.psd のフォルダ順（奥 → 手前）。重なり順はこれで固定し、登場順だけランダムにする
-const LAYER_ORDER = [
-  'retoro', 'zen', 'umu', 'ane', 'chiwa', 'imo', 'takei', 'kyomu',
-  'han', 'mike', 'shigure', 'yupi', 'ami', 'sayu', 'fran', 'yoro',
-] as const;
+// 重なり順は PSD のフォルダ順で固定し、登場順だけランダムにする
+const LAYER_ORDER = MEMBER_LAYER_ORDER;
 type CharId = (typeof LAYER_ORDER)[number];
 
 // 文字だけの画像（ALL.psd の「フォルダー 2」を書き出したもの）。PSD の left 0 / top 16 / 幅 1234 を ×0.625

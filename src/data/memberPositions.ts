@@ -18,3 +18,9 @@ export const memberImagePositions = {
   yupi: { x: 401.25, y: 376.875, width: 393.75 },
   zen: { x: 31.25, y: 13.125, width: 248.125 }
 };
+
+// ALL.psd のフォルダ順（奥 → 手前）。重なり順や、画像のどのキャラに触れているかの判定に使う
+export const MEMBER_LAYER_ORDER = [
+  'retoro', 'zen', 'umu', 'ane', 'chiwa', 'imo', 'takei', 'kyomu',
+  'han', 'mike', 'shigure', 'yupi', 'ami', 'sayu', 'fran', 'yoro',
+] as const;
