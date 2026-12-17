@@ -4,7 +4,7 @@ import { members } from './data/members';
 import { memberImagePositions } from './data/memberPositions';
 import { MemberMenu } from './components/MemberMenu';
 import { ProfileModal } from './components/ProfileModal';
-import { Opening } from './components/Opening';
+import { GlitchOpening as Opening } from './components/GlitchOpening';
 import { MobileMemberMenu } from './components/MobileMemberMenu';
 import { Credits, Version } from './components/Credits';
 import { useIsMobile, useStageScale } from './hooks/useViewport';

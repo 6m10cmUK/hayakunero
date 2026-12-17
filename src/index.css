@@ -43,3 +43,7 @@ body {
   width: 100%;
   height: 100%;
 }
+/* オープニングのタイピングのカーソル点滅 */
+@keyframes blink {
+  50% { opacity: 0; }
+}
